@@ -30,7 +30,7 @@ Parameters:
 
 Resources:
 
-  # 1. Custom VPC
+  
   SintuVPC:
     Type: AWS::EC2::VPC
     Properties:
@@ -41,7 +41,7 @@ Resources:
         - Key: Name
           Value: Sintu-Decorators-VPC
 
-  # 2. Public Subnet
+ 
   SintuPublicSubnet:
     Type: AWS::EC2::Subnet
     Properties:
@@ -55,7 +55,7 @@ Resources:
         - Key: Name
           Value: Sintu-Decorators-Public-Subnet
 
-  # 3. Internet Gateway
+  
   SintuInternetGateway:
     Type: AWS::EC2::InternetGateway
     Properties:
@@ -63,14 +63,14 @@ Resources:
         - Key: Name
           Value: Sintu-Decorators-IGW
 
-  # 4. Attach Internet Gateway
+  
   AttachGateway:
     Type: AWS::EC2::VPCGatewayAttachment
     Properties:
       VpcId: !Ref SintuVPC
       InternetGatewayId: !Ref SintuInternetGateway
 
-  # 5. Public Route Table
+  
   SintuPublicRouteTable:
     Type: AWS::EC2::RouteTable
     Properties:
@@ -79,7 +79,7 @@ Resources:
         - Key: Name
           Value: Sintu-Decorators-Public-RT
 
-  # 6. Internet Route
+ 
   SintuPublicRoute:
     Type: AWS::EC2::Route
     DependsOn: AttachGateway
@@ -88,14 +88,14 @@ Resources:
       DestinationCidrBlock: 0.0.0.0/0
       GatewayId: !Ref SintuInternetGateway
 
-  # 7. Subnet Route Association
+  
   SintuSubnetRouteAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref SintuPublicSubnet
       RouteTableId: !Ref SintuPublicRouteTable
 
-  # 8. Security Group
+  
   SintuSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -128,7 +128,7 @@ Resources:
         - Key: Name
           Value: Sintu-Decorators-SG
 
-  # 9. IAM Role for Systems Manager
+  
   SintuEC2Role:
     Type: AWS::IAM::Role
     Properties:
@@ -147,14 +147,14 @@ Resources:
         - Key: Name
           Value: Sintu-Decorators-EC2-Role
 
-  # 10. Instance Profile
+  
   SintuInstanceProfile:
     Type: AWS::IAM::InstanceProfile
     Properties:
       Roles:
         - !Ref SintuEC2Role
 
-  # 11. EC2 Instance
+  
   SintuEC2Instance:
     Type: AWS::EC2::Instance
     DependsOn:

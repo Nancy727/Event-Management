@@ -1,5 +1,4 @@
 
-# Stage 1: Build React frontend
 FROM node:20-alpine AS builder
 
 WORKDIR /app
@@ -13,13 +12,11 @@ ENV VITE_API_URL=$VITE_API_URL
 COPY . .
 RUN npm run build
 
-# Stage 2: Run Nginx as a non-root user
 FROM nginxinc/nginx-unprivileged:alpine AS runner
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Explicitly declare the non-root user
 USER 101
 
 EXPOSE 8080

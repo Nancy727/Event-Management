@@ -30,7 +30,6 @@ COPY --from=builder --chown=node:node /app/prisma ./prisma
 
 EXPOSE 5000
 
-# Run the backend without root privileges
 USER node
 
 CMD ["node", "dist/server.js"]

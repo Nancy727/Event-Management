@@ -11,7 +11,7 @@ if (process.env.MONGO_INITDB_ROOT_USERNAME && process.env.MONGO_INITDB_ROOT_PASS
   const db = process.env.MONGO_INITDB_DATABASE || 'sintu_decorators';
   const host = process.env.MONGO_HOST || 'mongo';
   const port = process.env.MONGO_PORT || '27017';
-  process.env.DATABASE_URL = `mongodb://${user}:${pass}@${host}:${port}/${db}?authSource=admin`;
+  process.env.DATABASE_URL = `mongodb://${user}:${pass}@${host}:${port}/${db}?authSource=admin&directConnection=true`;
 }
 
 const prisma = new PrismaClient();
@@ -41,10 +41,10 @@ async function main() {
   await prisma.admin.deleteMany();
 
   // 1. Create Admin
-  const passwordHash = await bcrypt.hash('admin123', 10);
+  const passwordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'admin123', 10);
   await prisma.admin.create({
     data: {
-      email: 'admin@sintudecorators.com',
+      email: process.env.ADMIN_EMAIL || 'admin@sintudecorators.com',
       name: 'Sintu Kumar (Owner)',
       passwordHash,
       role: 'ADMIN',

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: sintu
+    folder: Sintu Decorators
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

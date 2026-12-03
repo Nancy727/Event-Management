@@ -24,6 +24,23 @@ Parameters:
     Description: Your public IPv4 address with /32.
     Default: 117.251.86.156/32
 
+  AdminAccessCIDR:
+    Type: String
+    Description: >
+      Who may open Jenkins (8080) and Grafana (3000). Both are password protected.
+      0.0.0.0/0 keeps them reachable from any network during a demo;
+      set your IP/32 to lock them down.
+    Default: 0.0.0.0/0
+
+  GitRepoUrl:
+    Type: String
+    Description: Public Git repository that the server clones and deploys.
+    Default: https://github.com/Nancy727/Event-Management.git
+
+  GitBranch:
+    Type: String
+    Default: main
+
   LatestUbuntuAmi:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
@@ -99,7 +116,7 @@ Resources:
   SintuSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Restricted SSH and Jenkins; public website.
+      GroupDescription: Restricted SSH and admin tools; public website.
       VpcId: !Ref SintuVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
@@ -111,8 +128,20 @@ Resources:
         - IpProtocol: tcp
           FromPort: 8080
           ToPort: 8080
+          CidrIp: !Ref AdminAccessCIDR
+          Description: Jenkins (login required)
+
+        - IpProtocol: tcp
+          FromPort: 3000
+          ToPort: 3000
+          CidrIp: !Ref AdminAccessCIDR
+          Description: Grafana (login required)
+
+        - IpProtocol: tcp
+          FromPort: 9090
+          ToPort: 9090
           CidrIp: !Ref MyIPAddress
-          Description: Jenkins from my IP only
+          Description: Prometheus UI from my IP only
 
         - IpProtocol: tcp
           FromPort: 80
@@ -155,7 +184,7 @@ Resources:
         - !Ref SintuEC2Role
 
   
-  SintuEC2Instance:
+  SintuServer:
     Type: AWS::EC2::Instance
     DependsOn:
       - SintuPublicRoute
@@ -185,6 +214,31 @@ Resources:
           Value: Sintu-Decorators-Server
         - Key: Project
           Value: Sintu-Decorators
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          # First-boot bootstrap: clone the repo and run the idempotent installer.
+          set -euxo pipefail
+          exec > >(tee -a /var/log/sintu-bootstrap.log) 2>&1
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -y
+          apt-get install -y git
+          if [ ! -d /opt/sintu-decorators/.git ]; then
+            git clone --branch ${GitBranch} ${GitRepoUrl} /opt/sintu-decorators
+          fi
+          GIT_BRANCH=${GitBranch} bash /opt/sintu-decorators/infrastructure/bootstrap.sh
+
+  # Elastic IP: the public address stays the same across stop/start,
+  # so the website, Jenkins and Grafana URLs never change.
+  SintuElasticIP:
+    Type: AWS::EC2::EIP
+    DependsOn: AttachGateway
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref SintuServer
+      Tags:
+        - Key: Name
+          Value: Sintu-Decorators-EIP
 
 Outputs:
 
@@ -202,16 +256,28 @@ Outputs:
 
   InstanceID:
     Description: EC2 instance ID
-    Value: !Ref SintuEC2Instance
+    Value: !Ref SintuServer
 
   PublicIPAddress:
-    Description: EC2 public IPv4 address
-    Value: !GetAtt SintuEC2Instance.PublicIp
+    Description: Elastic (static) public IPv4 address
+    Value: !Ref SintuElasticIP
 
   WebsiteURL:
     Description: Website URL after application deployment
-    Value: !Sub 'http://${SintuEC2Instance.PublicIp}'
+    Value: !Sub 'http://${SintuElasticIP}'
 
   JenkinsURL:
     Description: Jenkins URL after Jenkins installation
-    Value: !Sub 'http://${SintuEC2Instance.PublicIp}:8080'
+    Value: !Sub 'http://${SintuElasticIP}:8080'
+
+  GrafanaURL:
+    Description: Grafana dashboards
+    Value: !Sub 'http://${SintuElasticIP}:3000'
+
+  PrometheusURL:
+    Description: Prometheus UI (MyIPAddress only)
+    Value: !Sub 'http://${SintuElasticIP}:9090'
+
+  BootstrapLog:
+    Description: Where to watch the first-boot install
+    Value: 'sudo tail -f /var/log/sintu-bootstrap.log'

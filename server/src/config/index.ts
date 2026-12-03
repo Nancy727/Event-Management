@@ -9,7 +9,7 @@ if (process.env.MONGO_INITDB_ROOT_USERNAME && process.env.MONGO_INITDB_ROOT_PASS
   const db = process.env.MONGO_INITDB_DATABASE || 'sintu_decorators';
   const host = process.env.MONGO_HOST || 'mongo';
   const port = process.env.MONGO_PORT || '27017';
-  process.env.DATABASE_URL = `mongodb://${user}:${pass}@${host}:${port}/${db}?authSource=admin`;
+  process.env.DATABASE_URL = `mongodb://${user}:${pass}@${host}:${port}/${db}?authSource=admin&directConnection=true`;
 }
 
 export const config = {

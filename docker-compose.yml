@@ -11,12 +11,22 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
     volumes:
       - mongo_data:/data/db
+    # Prisma needs MongoDB to run as a replica set (writes use transactions).
+    # Single-node replica set "rs0"; the keyfile is regenerated on each start.
+    command:
+      - bash
+      - -c
+      - |
+        head -c 756 /dev/urandom | base64 -w0 > /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile && chown 999:999 /tmp/mongo-keyfile
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping')\" || mongosh --quiet --username $${MONGO_INITDB_ROOT_USERNAME} --password $${MONGO_INITDB_ROOT_PASSWORD} --authenticationDatabase admin --eval \"db.adminCommand('ping')\""]
+      # Initiates the replica set on first run, then reports healthy once PRIMARY.
+      test: ["CMD-SHELL", "mongosh --quiet -u \"$${MONGO_INITDB_ROOT_USERNAME}\" -p \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)\""]
       interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
     networks:
       - sintu_network
 
@@ -80,7 +90,7 @@ services:
     depends_on:
       - node-exporter
     ports:
-      - "127.0.0.1:9090:9090"
+      - "9090:9090"   # reachable only from MyIPAddress (security group)
 
   # ─── EC2 Host Metrics ───────────────────────────────────
   node-exporter:
@@ -106,12 +116,14 @@ services:
       GF_USERS_ALLOW_SIGN_UP: 'false'
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     networks:
       - sintu_network
     depends_on:
       - prometheus
     ports:
-      - "127.0.0.1:3000:3000"
+      - "3000:3000"   # Grafana login required
 
 volumes:
   mongo_data:

@@ -196,6 +196,10 @@ Resources:
       InstanceType: !Ref InstanceType
       KeyName: !Ref KeyPairName
       IamInstanceProfile: !Ref SintuInstanceProfile
+      # IMDSv2 only (Trivy AWS-0028): metadata requests must use a session token.
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
       CreditSpecification:
         CPUCredits: standard
       NetworkInterfaces:

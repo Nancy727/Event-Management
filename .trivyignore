@@ -1,0 +1,13 @@
+# Trivy findings reviewed and accepted for this project (read by `trivy fs`).
+# Each entry is a deliberate design decision, not an unfixed bug.
+
+# AWS-0104 - Security group allows unrestricted egress.
+# The EC2 server must reach Docker Hub, Ubuntu apt mirrors, npm, GitHub and
+# Grafana.com to build and deploy. Inbound traffic stays restricted.
+AWS-0104
+AVD-AWS-0104
+
+# AWS-0164 - Public subnet assigns public IPs.
+# This is the public web server for the site; it needs a public (Elastic) IP.
+AWS-0164
+AVD-AWS-0164

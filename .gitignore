@@ -40,3 +40,7 @@ Thumbs.db
 *.pem
 *.key
 *.cert
+
+# Generated Prometheus login (created by deploy-sintu.sh on the server)
+monitoring/prometheus-web.yml
+monitoring/.prometheus_password

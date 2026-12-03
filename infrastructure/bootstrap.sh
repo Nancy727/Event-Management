@@ -113,6 +113,7 @@ Sintu Decorators - generated logins (root only: sudo cat $CRED_FILE)
 Website admin : ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}
 Jenkins       : admin / $(cat /root/.jenkins_admin_pw)
 Grafana       : admin / ${GRAFANA_ADMIN_PASSWORD}
+Prometheus    : admin / ${PROMETHEUS_ADMIN_PASSWORD}
 CRED
 chmod 600 "$CRED_FILE"
 echo "BOOTSTRAP COMPLETE - logins in $CRED_FILE"

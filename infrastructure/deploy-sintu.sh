@@ -10,6 +10,22 @@ if [ "${1:-}" != "--no-pull" ]; then
   git reset --hard "origin/$(git rev-parse --abbrev-ref HEAD)"   # .env is untracked and kept
 fi
 
+# Prometheus login (built-in basic auth) so it can be opened from any network.
+command -v htpasswd >/dev/null || { apt-get update -y >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y apache2-utils >/dev/null; }
+if ! grep -q '^PROMETHEUS_ADMIN_PASSWORD=' .env; then
+  echo "PROMETHEUS_ADMIN_PASSWORD=$(openssl rand -hex 8)" >> .env
+fi
+PROM_PW=$(grep '^PROMETHEUS_ADMIN_PASSWORD=' .env | cut -d= -f2-)
+printf '%s' "$PROM_PW" > monitoring/.prometheus_password
+chmod 644 monitoring/.prometheus_password
+cat > monitoring/prometheus-web.yml <<WEB
+basic_auth_users:
+  admin: $(htpasswd -nbB -C 10 admin "$PROM_PW" | cut -d: -f2-)
+WEB
+if [ -f /root/sintu-credentials.txt ] && ! grep -q '^Prometheus' /root/sintu-credentials.txt; then
+  echo "Prometheus    : admin / ${PROM_PW}" >> /root/sintu-credentials.txt
+fi
+
 docker compose up -d --build --remove-orphans
 
 echo "Waiting for the backend and MongoDB replica set..."

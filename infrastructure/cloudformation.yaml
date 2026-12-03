@@ -21,13 +21,15 @@ Parameters:
 
   MyIPAddress:
     Type: String
-    Description: Your public IPv4 address with /32.
+    Description: >
+      Only used for SSH (port 22). Not needed day to day: use
+      EC2 > Connect > Session Manager instead, which works from any IP.
     Default: 117.251.86.156/32
 
   AdminAccessCIDR:
     Type: String
     Description: >
-      Who may open Jenkins (8080) and Grafana (3000). Both are password protected.
+      Who may open Jenkins (8080), Grafana (3000) and Prometheus (9090). All are password protected.
       0.0.0.0/0 keeps them reachable from any network during a demo;
       set your IP/32 to lock them down.
     Default: 0.0.0.0/0
@@ -140,8 +142,8 @@ Resources:
         - IpProtocol: tcp
           FromPort: 9090
           ToPort: 9090
-          CidrIp: !Ref MyIPAddress
-          Description: Prometheus UI from my IP only
+          CidrIp: !Ref AdminAccessCIDR
+          Description: Prometheus (login required)
 
         - IpProtocol: tcp
           FromPort: 80
@@ -275,7 +277,7 @@ Outputs:
     Value: !Sub 'http://${SintuElasticIP}:3000'
 
   PrometheusURL:
-    Description: Prometheus UI (MyIPAddress only)
+    Description: Prometheus UI (login required)
     Value: !Sub 'http://${SintuElasticIP}:9090'
 
   BootstrapLog:

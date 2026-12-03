@@ -12,11 +12,12 @@
 | http://EIP | Website (public) |
 | http://EIP:8080 | Jenkins - job `sintu-decorators-pipeline` |
 | http://EIP:3000 | Grafana - "Sintu Decorators" folder |
-| http://EIP:9090 | Prometheus (MyIPAddress only) |
+| http://EIP:9090 | Prometheus (login: admin / PROMETHEUS_ADMIN_PASSWORD) |
 
 ## Why stop/start is safe
 - **Elastic IP**: the public IP never changes.
 - Containers talk by service name; the frontend calls `/api` (relative); Jenkins deploys to the host
   over the Docker bridge gateway `172.17.0.1`, a private address that never changes.
 - Docker starts at boot and every container has `restart: unless-stopped`.
-- If your own home IP changes, update the `MyIPAddress` stack parameter (affects SSH and Prometheus only).
+- Your own IP changing does not matter: website, Jenkins, Grafana and Prometheus are open to any network
+  behind their logins; server access uses Session Manager. `MyIPAddress` only affects SSH.

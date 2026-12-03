@@ -82,16 +82,19 @@ services:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=3d'
+      - '--web.config.file=/etc/prometheus/web.yml'
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+      - ./monitoring/prometheus-web.yml:/etc/prometheus/web.yml:ro
+      - ./monitoring/.prometheus_password:/etc/prometheus/password:ro
       - prometheus_data:/prometheus
     networks:
       - sintu_network
     depends_on:
       - node-exporter
     ports:
-      - "9090:9090"   # reachable only from MyIPAddress (security group)
+      - "9090:9090"   # Prometheus login required (admin / PROMETHEUS_ADMIN_PASSWORD)
 
   # ─── EC2 Host Metrics ───────────────────────────────────
   node-exporter:
@@ -115,6 +118,7 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: '${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}'
       GF_USERS_ALLOW_SIGN_UP: 'false'
+      PROMETHEUS_ADMIN_PASSWORD: '${PROMETHEUS_ADMIN_PASSWORD:-}'
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/sintu-overview.json
     volumes:
       - grafana_data:/var/lib/grafana

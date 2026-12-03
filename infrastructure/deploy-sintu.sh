@@ -20,7 +20,8 @@ done
 
 # Create indexes and seed demo data + admin (seed skips if data already exists).
 docker exec sintu_backend npx prisma db push --skip-generate --accept-data-loss || true
-docker exec sintu_backend npx ts-node --transpile-only prisma/seed.ts || true
+docker exec sintu_backend npx ts-node --transpile-only \
+  -O '{"module":"commonjs","moduleResolution":"node"}' prisma/seed.ts || true
 
 docker image prune -f >/dev/null 2>&1 || true
 docker compose ps

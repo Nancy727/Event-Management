@@ -1,6 +1,5 @@
 services:
 
-  # ─── MongoDB 7 Database Service ───────────────────────────────────────────
   mongo:
     image: mongo:7
     container_name: sintu_mongo
@@ -11,8 +10,6 @@ services:
       MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
     volumes:
       - mongo_data:/data/db
-    # Prisma needs MongoDB to run as a replica set (writes use transactions).
-    # Single-node replica set "rs0"; the keyfile is regenerated on each start.
     command:
       - bash
       - -c
@@ -21,7 +18,6 @@ services:
         chmod 400 /tmp/mongo-keyfile && chown 999:999 /tmp/mongo-keyfile
         exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile
     healthcheck:
-      # Initiates the replica set on first run, then reports healthy once PRIMARY.
       test: ["CMD-SHELL", "mongosh --quiet -u \"$${MONGO_INITDB_ROOT_USERNAME}\" -p \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)\""]
       interval: 10s
       timeout: 10s
@@ -30,7 +26,6 @@ services:
     networks:
       - sintu_network
 
-  # ─── Backend API Service (Node.js 20 + Express + Prisma) ──────────────────
   backend:
     build:
       context: ./server
@@ -57,7 +52,6 @@ services:
     networks:
       - sintu_network
 
-  # ─── Frontend Web Service (React + Vite + Nginx) ──────────────────────────
   frontend:
     build:
       context: ./client
@@ -73,7 +67,6 @@ services:
     networks:
       - sintu_network
   
-  # ─── Prometheus Monitoring ─────────────────────────────
   prometheus:
     image: prom/prometheus:latest
     container_name: sintu_prometheus
@@ -94,9 +87,8 @@ services:
     depends_on:
       - node-exporter
     ports:
-      - "9090:9090"   # Prometheus login required (admin / PROMETHEUS_ADMIN_PASSWORD)
+      - "9090:9090"
 
-  # ─── EC2 Host Metrics ───────────────────────────────────
   node-exporter:
     image: prom/node-exporter:latest
     container_name: sintu_node_exporter
@@ -108,8 +100,6 @@ services:
     networks:
       - sintu_network
 
-
-  # ─── Grafana Dashboards ─────────────────────────────────
   grafana:
     image: grafana/grafana:latest
     container_name: sintu_grafana
@@ -129,7 +119,7 @@ services:
     depends_on:
       - prometheus
     ports:
-      - "3000:3000"   # Grafana login required
+      - "3000:3000"
 
 volumes:
   mongo_data:
